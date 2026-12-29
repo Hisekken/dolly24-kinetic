@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dolly24-Kinetic — 24fps Virtual Camera Rig for AI Video</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvUlEQVR4nO2XYQrDIAxGk9BTrAdaj1wP5K6RYbdBDVYNmwkMv38WwnskEiyCzJ0ZRiYgno9kCi8wyBReYJE5XEigC/zyDjiEPKBTwG0Ecc920JGlVsC7DoBbP7jZAVbCr2pq8JRqB75JCzz0DsROeMpPO/AAhKgcHYFzaArAP43gBgzrxv4dWBUSNELgI9EjQtq9XkuppiWBlk+ytCGlEM43ITiH/AVC/q9mmoD46oCHxJtJ8oMlPBewkhCMJxggOSWB9sNkAAAAAElFTkSuQmCC">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">DOLLY24<span class="brand-accent">-KINETIC</span></h1>
+          <p class="brand-sub">35mm Pinhole Virtual Camera Rig · FLF2V + Depth + 4×4 Extrinsics</p>
+        </div>
+      </div>
+
+      <div class="topbar-badges">
+        <div class="status-pill" id="so3-badge" title="Orthonormal SO(3) verification across all frames">
+          <span class="pill-led"></span>
+          <span>SO(3) LOCKED</span>
+        </div>
+        <div class="status-pill neutral">OFFLINE · 0 EXTERNAL CDNs</div>
+        <div class="status-pill neutral" id="session-export-badge">Packs exported this session: 0</div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Camera Presets and Optics">
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-label">CAMERA PRESETS</span>
+            <span class="panel-meta">5 RIGS</span>
+          </div>
+          <div class="preset-list" id="preset-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-label">REFERENCE SUBJECT</span>
+            <span class="panel-meta">OPTIONAL 2.5D</span>
+          </div>
+          <div class="upload-row">
+            <label class="btn-secondary upload-btn" for="ref-image-input">Load Subject Image</label>
+            <input type="file" id="ref-image-input" accept="image/*" hidden>
+            <button type="button" class="btn-ghost" id="btn-clear-image" disabled>Clear</button>
+          </div>
+          <p class="helper-text" id="ref-image-status">Using built-in 1.8m geometric studio figure (z = 0).</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-label">OPTICAL CONTROLS</span>
+            <span class="panel-meta">35MM FULL-FRAME</span>
+          </div>
+
+          <div class="control-grid-2">
+            <label class="field">
+              <span>Aspect Ratio</span>
+              <select id="ctrl-aspect">
+                <option value="16:9">16:9 (1280×720)</option>
+                <option value="9:16">9:16 (720×1280)</option>
+                <option value="1:1">1:1 (1024×1024)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Frame Rate</span>
+              <select id="ctrl-fps">
+                <option value="24">24fps Cinema</option>
+                <option value="16">16fps Wan</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field slider-field">
+            <div class="slider-head">
+              <span>Duration</span>
+              <strong id="val-duration">3.0s</strong>
+            </div>
+            <input type="range" id="ctrl-duration" min="2" max="5" step="0.5" value="3">
+          </label>
+
+          <label class="field slider-field">
+            <div class="slider-head">
+              <span>Start Focal Length</span>
+              <strong id="val-focal-start">28mm</strong>
+            </div>
+            <input type="range" id="ctrl-focal-start" min="18" max="135" step="1" value="28">
+          </label>
+
+          <label class="field slider-field">
+            <div class="slider-head">
+              <span>End Focal Length</span>
+              <strong id="val-focal-end">85mm</strong>
+            </div>
+            <input type="range" id="ctrl-focal-end" min="18" max="135" step="1" value="85">
+          </label>
+
+          <label class="field slider-field">
+            <div class="slider-head">
+              <span id="lbl-angle">Elevation Bias (deg)</span>
+              <strong id="val-angle">0°</strong>
+            </div>
+            <input type="range" id="ctrl-angle" min="-12" max="12" step="1" value="0">
+          </label>
+
+          <label class="field slider-field">
+            <div class="slider-head">
+              <span>Motion Intensity / Arc</span>
+              <strong id="val-intensity">1.00×</strong>
+            </div>
+            <input type="range" id="ctrl-intensity" min="0" max="2" step="0.05" value="1">
+          </label>
+        </section>
+      </aside>
+
+      <section class="viewport-column">
+        <div class="viewport-toolbar">
+          <div class="mode-tabs" role="tablist" aria-label="Viewport mode">
+            <button type="button" class="mode-tab active" data-mode="rgb" role="tab" aria-selected="true">RGB Stage</button>
+            <button type="button" class="mode-tab" data-mode="depth" role="tab" aria-selected="false">Depth Map</button>
+            <button type="button" class="mode-tab" data-mode="frustum" role="tab" aria-selected="false">3D Frustum</button>
+          </div>
+
+          <div class="preset-summary-inline" id="preset-summary">
+            Vertigo Dolly-Zoom · 28mm → 85mm
+          </div>
+
+          <button type="button" class="btn-export" id="btn-export-zip">
+            Export Universal Pack (.zip)
+          </button>
+        </div>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="stage-canvas" width="1280" height="720"></canvas>
+          <div class="export-toast" id="export-toast" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div class="transport-bar">
+          <button type="button" class="btn-play" id="btn-play" aria-label="Play or pause preview">
+            PAUSE
+          </button>
+          <input type="range" id="ctrl-scrubber" min="0" max="72" step="1" value="0" aria-label="Frame scrubber">
+          <span class="frame-counter" id="val-frame">F001 / 073 · 0.00s</span>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric-card">
+            <span class="metric-title" id="metric-drift-title">Subject Drift</span>
+            <strong class="metric-val ok" id="metric-drift">0.00%</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">BG Parallax</span>
+            <strong class="metric-val" id="metric-parallax">2.32×</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">Peak Whip Vel</span>
+            <strong class="metric-val" id="metric-vel">0.0°/s</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">Active Lens</span>
+            <strong class="metric-val" id="metric-lens">28.0mm</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-title">SO(3) det(R)</span>
+            <strong class="metric-val ok" id="metric-det">1.000000</strong>
+          </div>
+        </div>
+
+        <footer class="waitlist-bar">
+          <div class="waitlist-copy">
+            <strong>Free Browser Pack</strong> · Planned Offline Pro (16-bit EXR Depth, Multi-Shot Batch &amp; Custom 3D Stage Import · <span style="white-space:nowrap">$19–$29</span>):
+          </div>
+          <div class="waitlist-actions">
+            <button type="button" class="btn-ghost" id="btn-copy-preset-note">Copy Preset Note for itch.io Comments</button>
+            <a class="btn-secondary waitlist-link" id="btn-waitlist-link" target="_blank" rel="noopener noreferrer" hidden>Join Free Waitlist</a>
+            <button type="button" class="btn-secondary" id="btn-waitlist-disabled" disabled>Join Free Waitlist</button>
+          </div>
+          <span class="waitlist-feedback" id="waitlist-feedback">Free offline 35mm camera rig · Want 16-bit EXR depth or multi-shot batch queues? Drop a note via GitHub Issues or itch.io comments.</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script src="camera_math.js"></script>
+  <script src="scene_renderer.js"></script>
+  <script src="zip_writer.js"></script>
+  <script src="workflow_templates.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
