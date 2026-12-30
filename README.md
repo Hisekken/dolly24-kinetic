@@ -88,5 +88,7 @@ Planned improvements — share feedback or feature requests via **GitHub Issues*
 
 ## Support
 
-If this project helps your workflow, you can support **HISEKKEN LABS** (6GB VRAM workflows, early builds & open-source R&D) on Patreon:
-https://www.patreon.com/c/hisekken
+If this project helps your workflow, you can support **HISEKKEN LABS** (6GB VRAM workflows, early builds & open-source R&D):
+
+- **Patreon (USD):** https://www.patreon.com/c/hisekken
+- **Catarse (BRL / Pix):** https://www.catarse.com.br/hisekkenlabs
