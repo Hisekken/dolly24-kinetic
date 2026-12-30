@@ -85,3 +85,8 @@ Planned improvements — share feedback or feature requests via **GitHub Issues*
 - **16-bit EXR depth export** for linear compositing and VFX pipelines
 - **Wan Fun Control** dedicated preset graphs and automated frame-batch wiring
 - **Multi-shot batch queues** and custom 3D stage import
+
+## Support
+
+If this project helps your workflow, you can support **HISEKKEN LABS** (6GB VRAM workflows, early builds & open-source R&D) on Patreon:
+https://www.patreon.com/c/hisekken
